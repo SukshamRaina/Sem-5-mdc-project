@@ -18,7 +18,7 @@ export default function HistoryPagination({
         justifyContent: 'space-between',
         gap: '12px',
         padding: '12px 16px',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-card)',
         borderTop: '1px solid var(--border-light)',
       }}
     >

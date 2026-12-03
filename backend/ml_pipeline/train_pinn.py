@@ -327,6 +327,9 @@ def train_pinn_dataset(
         plt.close()
 
     # 9. Save Metadata and Metrics
+    # Note: PINNTrainer restores minimum-val_loss checkpoint weights before evaluation,
+    # whereas history[...][-1] ("final_*") records metrics from the last executed epoch.
+    best_epoch_idx = int(np.argmin(history["val_loss"])) if history.get("val_loss") else 0
     metrics_summary = {
         "dataset": dataset,
         "model_architecture": "PINN (Conv1D + GRU(48->24) + Shared Dense + Dual Head [RUL, Rate])",
@@ -339,11 +342,14 @@ def train_pinn_dataset(
         "selected_features": feature_cols,
         "sequence_length": sequence_length,
         "epochs_trained": len(history["loss"]),
-        "final_train_loss": history["loss"][-1],
-        "final_data_loss": history["loss_data"][-1],
-        "final_physics_loss": history["loss_physics"][-1],
-        "final_monotonicity_loss": history["loss_mono"][-1],
-        "final_val_loss": history["val_loss"][-1],
+        "best_val_epoch": best_epoch_idx + 1,
+        "best_val_loss": history["val_loss"][best_epoch_idx] if history.get("val_loss") else None,
+        "best_val_loss_data": history["val_loss_data"][best_epoch_idx] if history.get("val_loss_data") else None,
+        "final_train_loss": history["loss"][-1],  # last epoch executed (before best-weight restore)
+        "final_data_loss": history["loss_data"][-1],  # last epoch executed
+        "final_physics_loss": history["loss_physics"][-1],  # last epoch executed
+        "final_monotonicity_loss": history["loss_mono"][-1],  # last epoch executed
+        "final_val_loss": history["val_loss"][-1],  # last epoch executed (see best_val_loss for restored ckpt)
         "validation_rmse": val_metrics["rmse"],
         "validation_mae": val_metrics["mae"],
         "validation_r2": val_metrics["r2_score"],
@@ -359,8 +365,8 @@ def train_pinn_dataset(
             "lambda_boundary": lambda_boundary,
             "max_rul_clip": max_rul_clip,
             "time_scale": 100.0,
-            "governing_ode": "d(RUL)/dt = -RUL_max * g_theta(X, t)",
-            "monotonicity_constraint": "d(RUL)/dt <= 0",
+            "governing_ode": "d(RUL_hat)/dt + g_theta(X, t) = 0",
+            "monotonicity_constraint": "d(RUL_hat)/dt <= 0 (soft partial-derivative penalty holding X fixed)",
         },
     }
 

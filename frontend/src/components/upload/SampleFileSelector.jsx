@@ -10,6 +10,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_FD001_engine_1.csv',
       path: '/samples/sample_FD001_engine_1.csv',
       badge: 'FD001 Standard',
+      badgeStyle: { backgroundColor: '#e0f2fe', color: '#0c4a6e', border: '1px solid #bae6fd' },
     },
     {
       id: 'fd002_engine_1',
@@ -18,6 +19,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_FD002_engine_1.csv',
       path: '/samples/sample_FD002_engine_1.csv',
       badge: 'FD002 6-Regimes',
+      badgeStyle: { backgroundColor: '#ede9fe', color: '#4c1d95', border: '1px solid #ddd6fe' },
     },
     {
       id: 'fd003_engine_1',
@@ -26,6 +28,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_FD003_engine_1.csv',
       path: '/samples/sample_FD003_engine_1.csv',
       badge: 'FD003 Dual-Fault',
+      badgeStyle: { backgroundColor: '#fef3c7', color: '#78350f', border: '1px solid #fde68a' },
     },
     {
       id: 'fd004_engine_1',
@@ -34,6 +37,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_FD004_engine_1.csv',
       path: '/samples/sample_FD004_engine_1.csv',
       badge: 'FD004 Full Complex',
+      badgeStyle: { backgroundColor: '#e2e8f0', color: '#1e293b', border: '1px solid #cbd5e1' },
     },
     {
       id: 'near_failure',
@@ -42,6 +46,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_engine_near_failure.csv',
       path: '/samples/sample_engine_near_failure.csv',
       badge: 'Critical Tier',
+      badgeStyle: { backgroundColor: '#fee2e2', color: '#991b1b', border: '1px solid #fecaca' },
     },
     {
       id: 'multi_engine',
@@ -50,6 +55,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_multi_engine.csv',
       path: '/samples/sample_multi_engine.csv',
       badge: 'Fleet Multi-Unit',
+      badgeStyle: { backgroundColor: '#dcfce7', color: '#14532d', border: '1px solid #bbf7d0' },
     },
     {
       id: 'invalid_missing_sensors',
@@ -58,6 +64,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
       fileName: 'sample_invalid_missing_sensors.csv',
       path: '/samples/sample_invalid_missing_sensors.csv',
       badge: 'Invalid 422 Test',
+      badgeStyle: { backgroundColor: '#ffe4e6', color: '#881337', border: '1px solid #fecdd3' },
     },
   ];
 
@@ -94,12 +101,12 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Sparkles size={16} style={{ color: 'var(--primary-700)' }} />
+          <Sparkles size={16} style={{ color: 'var(--accent-cyan)' }} />
           <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>
             Quick Test: Load Pre-Validated NASA C-MAPSS Datasets
           </span>
         </div>
-        <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+        <span style={{ fontSize: '11px', color: 'var(--text-body)' }}>
           Standard FD001 Format
         </span>
       </div>
@@ -117,7 +124,7 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
             style={{
               padding: '12px 14px',
               backgroundColor: '#ffffff',
-              border: '1px solid var(--border-light)',
+              border: '1px solid #cbd5e1',
               borderRadius: 'var(--radius-sm)',
               boxShadow: 'var(--shadow-xs)',
               display: 'flex',
@@ -132,19 +139,30 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  gap: '8px',
                   marginBottom: '4px',
                 }}
               >
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-main)' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
                   {sample.title}
                 </span>
-                <span className="badge badge-neutral" style={{ fontSize: '9px' }}>
+                <span
+                  className="badge"
+                  style={{
+                    fontSize: '9px',
+                    flexShrink: 0,
+                    ...sample.badgeStyle,
+                  }}
+                >
                   {sample.badge}
                 </span>
               </div>
-              <p style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+              <p style={{ fontSize: '11px', color: '#334155', lineHeight: 1.45 }}>
                 {sample.description}
               </p>
+              <span style={{ display: 'inline-block', marginTop: '4px', fontSize: '10px', fontFamily: 'var(--font-mono)', color: '#475569' }}>
+                {sample.fileName}
+              </span>
             </div>
 
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
@@ -153,7 +171,13 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
                 onClick={() => handleLoadSample(sample)}
                 disabled={disabled}
                 className="btn btn-outline-primary btn-sm"
-                style={{ flex: 1, padding: '5px 8px' }}
+                style={{
+                  flex: 1,
+                  padding: '5px 8px',
+                  backgroundColor: '#eff6ff',
+                  color: '#0369a1',
+                  borderColor: '#0284c7',
+                }}
               >
                 <PlayCircle size={13} />
                 <span>Load & Test</span>
@@ -162,7 +186,12 @@ export default function SampleFileSelector({ onSelectSample, disabled }) {
                 href={sample.path}
                 download={sample.fileName}
                 className="btn btn-secondary btn-sm"
-                style={{ padding: '5px 8px' }}
+                style={{
+                  padding: '5px 8px',
+                  backgroundColor: '#f1f5f9',
+                  color: '#1e293b',
+                  borderColor: '#cbd5e1',
+                }}
                 title="Download CSV file"
               >
                 <Download size={13} />

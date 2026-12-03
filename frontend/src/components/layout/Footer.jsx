@@ -6,11 +6,11 @@ export default function Footer() {
     <footer
       style={{
         borderTop: '1px solid var(--border-light)',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-canvas-subtle)',
         padding: '20px',
         marginTop: 'auto',
         fontSize: '12px',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-body)',
       }}
     >
       <div
@@ -25,7 +25,7 @@ export default function Footer() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={16} style={{ color: 'var(--primary-600)' }} />
+          <ShieldCheck size={16} style={{ color: 'var(--accent-cyan)' }} />
           <span>
             <strong>AI-Based Predictive Maintenance</strong> &bull; NASA Ames Prognostics Data Repository (C-MAPSS FD001)
           </span>

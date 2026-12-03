@@ -4,6 +4,6 @@
   "lambda_boundary": 0.05,
   "max_rul_clip": 125.0,
   "time_scale": 100.0,
-  "governing_ode": "d(RUL)/dt = -RUL_max * g_theta(X, t)",
+  "governing_ode": "d(RUL_hat)/dt + g_theta(X, t) = 0",
   "monotonicity_constraint": "d(RUL)/dt <= 0"
 }

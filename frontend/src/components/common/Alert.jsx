@@ -17,7 +17,7 @@ export default function Alert({
       case 'danger':
         return <AlertCircle size={18} style={{ color: 'var(--critical-main)', flexShrink: 0 }} />;
       default:
-        return <Info size={18} style={{ color: 'var(--primary-600)', flexShrink: 0 }} />;
+        return <Info size={18} style={{ color: 'var(--moderate-text)', flexShrink: 0 }} />;
     }
   };
 
@@ -37,7 +37,7 @@ export default function Alert({
             cursor: 'pointer',
             padding: 0,
             color: 'inherit',
-            opacity: 0.7,
+            opacity: 0.88,
           }}
           aria-label="Close notification"
         >

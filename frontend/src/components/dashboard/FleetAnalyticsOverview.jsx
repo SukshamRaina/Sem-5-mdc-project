@@ -26,31 +26,48 @@ export default function FleetAnalyticsOverview({
 }) {
   // Derive fleet metrics from active batch or loaded history
   const hasActiveBatch = !!predictionResponse?.predictions?.length;
+  const fleetSummary = predictionResponse?.fleet_summary;
 
   const totalEngines = hasActiveBatch
-    ? predictionResponse.fleet_summary.total_engines
+    ? (fleetSummary?.total_engines ?? predictionResponse.predictions.length)
     : historyRecords.length;
 
-  const avgRul = hasActiveBatch
-    ? predictionResponse.fleet_summary.average_rul
-    : historyRecords.length > 0
-    ? historyRecords.reduce((acc, r) => acc + (r.predicted_rul || 0), 0) / historyRecords.length
-    : 0;
+  const historyAvgRul =
+    historyRecords.length > 0
+      ? historyRecords.reduce((acc, r) => acc + (Number(r.predicted_rul) || 0), 0) /
+        historyRecords.length
+      : 0;
+
+  const activeAvgRul =
+    fleetSummary?.avg_rul ??
+    fleetSummary?.average_rul ??
+    (hasActiveBatch
+      ? predictionResponse.predictions.reduce(
+          (acc, p) => acc + (Number(p.predicted_rul) || 0),
+          0
+        ) / predictionResponse.predictions.length
+      : 0);
+
+  const avgRul = Number(hasActiveBatch ? activeAvgRul : historyAvgRul) || 0;
 
   const criticalCount = hasActiveBatch
-    ? predictionResponse.fleet_summary.critical_count
+    ? (fleetSummary?.critical_count ??
+        predictionResponse.predictions.filter((p) => p.risk_level === 'CRITICAL').length)
     : historyRecords.filter((r) => r.risk_level === 'CRITICAL').length;
 
   const warningCount = hasActiveBatch
-    ? predictionResponse.fleet_summary.warning_count
+    ? (fleetSummary?.warning_count ??
+        predictionResponse.predictions.filter((p) => p.risk_level === 'WARNING').length)
     : historyRecords.filter((r) => r.risk_level === 'WARNING').length;
 
   const moderateCount = hasActiveBatch
-    ? predictionResponse.fleet_summary.moderate_count
+    ? (fleetSummary?.moderate_count ??
+        predictionResponse.predictions.filter((p) => p.risk_level === 'MODERATE').length)
     : historyRecords.filter((r) => r.risk_level === 'MODERATE').length;
 
   const healthyCount = hasActiveBatch
-    ? predictionResponse.fleet_summary.healthy_count
+    ? (fleetSummary?.healthy_count ??
+        predictionResponse.predictions.filter((p) => p.risk_level === 'HEALTHY').length)
     : historyRecords.filter((r) => r.risk_level === 'HEALTHY').length;
 
   const attentionRequired = criticalCount + warningCount;

@@ -80,12 +80,12 @@ export default function ProjectInfoView() {
         {/* Card 1: PINN Mathematical Kinetics */}
         <Card
           title="Governing Physics ODE & Continuous Residual"
-          subtitle="Continuous wear kinetics embedded into loss function via automatic differentiation"
+          subtitle="Soft physics residual and partial-derivative penalties embedded into training loss"
           icon={Cpu}
         >
           <div style={{ fontSize: '12px', lineHeight: 1.6, color: 'var(--text-body)' }}>
             <div style={{ marginBottom: '10px' }}>
-              Turbofan component wear is governed by an ordinary differential equation (ODE):
+              Turbofan RUL dynamics are paired with a soft ODE residual constraint during training:
             </div>
             <div
               style={{
@@ -97,10 +97,10 @@ export default function ProjectInfoView() {
                 marginBottom: '10px',
               }}
             >
-              d(RUL)/dt = -g_θ(X, t),  g_θ(X, t) ≥ 0
+              d(RUL_hat)/dt + g_θ(X, t) = 0,  g_θ(X, t) ≥ 0
             </div>
             <p>
-              where g_θ represents the direct RUL consumption rate ([cycles/cycle]) predicted via a Softplus activation head.
+              where g_θ is an uncalibrated auxiliary Softplus head coupled only through the soft physics residual loss (not an independent physical wear-rate measurement).
             </p>
             <div style={{ marginTop: '10px' }}>
               <strong>Coordinate Chain Rule via tf.GradientTape:</strong>
@@ -115,11 +115,11 @@ export default function ProjectInfoView() {
                   fontSize: '11px',
                 }}
               >
-                d(RUL)/dt = (1 / 100) * d(RUL)/d(t_norm)
+                ∂(RUL_hat)/∂t|_X = (1 / 100) * ∂(RUL_hat)/∂(t_norm)|_X
               </div>
             </div>
             <p style={{ marginTop: '8px' }}>
-              balances the physics residual loss in physical units of [cycles/cycle] without dimensional distortion.
+              evaluates the time derivative via tf.GradientTape with respect to explicit cycle index while holding the sliding sensor window X fixed; soft penalties do not strictly guarantee monotonic trajectories.
             </p>
           </div>
         </Card>
@@ -144,12 +144,12 @@ export default function ProjectInfoView() {
                 marginBottom: '10px',
               }}
             >
-              D(t) = 1.0 - RUL(t) / RUL_max,  dD/dt = g_θ / RUL_max [1/cycle]
+              D(t) = 1.0 - RUL(t) / RUL_max
             </div>
             <ul style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <li><strong>RUL_max = 125 cycles</strong>: NASA piecewise benchmark plateau threshold.</li>
-              <li><strong>Linear Head Bias (+60.0)</strong>: Prevents gradient saturation during automatic differentiation.</li>
-              <li><strong>Loss Weights</strong>: λ_phys = 0.1, λ_mono = 0.1, λ_bound = 0.05 across FD001–FD004.</li>
+              <li><strong>RUL_max = 125 cycles</strong>: Training and validation targets are clipped at 125; official test benchmarks report raw unclipped (and separate 125-clipped) metrics.</li>
+              <li><strong>Linear Head Bias (+60.0)</strong>: Initializes RUL predictions near mid-scale while keeping linear-head gradients active.</li>
+              <li><strong>Loss Weights</strong>: λ_phys = 0.1, λ_mono = 0.1, λ_bound = 0.05 across FD001–FD004 (much smaller in magnitude than data MSE).</li>
             </ul>
           </div>
         </Card>

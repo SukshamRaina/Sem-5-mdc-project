@@ -70,7 +70,7 @@ export default function FileUploadZone({
       }}
       aria-label="Upload CSV File Zone"
       style={{
-        opacity: disabled ? 0.6 : 1,
+        opacity: disabled ? 0.78 : 1,
         cursor: disabled || isUploading ? 'not-allowed' : 'pointer',
       }}
     >
@@ -110,7 +110,7 @@ export default function FileUploadZone({
               style={{
                 height: '100%',
                 width: `${uploadProgress || 20}%`,
-                backgroundColor: 'var(--primary-600)',
+                backgroundColor: 'var(--accent-cyan)',
                 transition: 'width 0.3s ease',
               }}
             />

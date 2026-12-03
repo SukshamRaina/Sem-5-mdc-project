@@ -103,8 +103,8 @@ export default function EngineRulCard({ prediction }) {
               padding: '2px 8px',
               borderRadius: 'var(--radius-full)',
               backgroundColor: 'var(--primary-50)',
-              color: 'var(--primary-800)',
-              border: '1px solid var(--primary-100)',
+              color: 'var(--moderate-text)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
             }}
           >
             Human Review Required
@@ -312,7 +312,7 @@ export default function EngineRulCard({ prediction }) {
                       fontWeight: 600,
                     }}
                   >
-                    Degradation Rate
+                    Auxiliary Rate Output
                   </div>
                   <div
                     style={{
@@ -325,7 +325,7 @@ export default function EngineRulCard({ prediction }) {
                     {estimated_degradation_rate !== undefined && estimated_degradation_rate !== null ? estimated_degradation_rate.toFixed(4) : 'N/A'}
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    dD/dt (ODE head)
+                    g_θ residual head (uncalibrated)
                   </div>
                 </div>
               </>

@@ -19,7 +19,7 @@ export default function FleetSummaryCards({
       <div
         style={{
           padding: '24px',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-light)',
           borderRadius: 'var(--radius-md)',
           boxShadow: 'var(--shadow-xs)',
@@ -36,7 +36,7 @@ export default function FleetSummaryCards({
             height: '42px',
             borderRadius: '50%',
             backgroundColor: 'var(--primary-50)',
-            color: 'var(--primary-700)',
+            color: 'var(--accent-cyan)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query, status
 
 from backend.app.db.repository import prediction_repo
+from backend.app.ml.risk import RISK_TIER_METADATA, determine_risk_category
 from backend.app.ml.scheduler import schedule_fleet_maintenance
 from backend.app.schemas.maintenance import (
     FleetScheduleRequest,
@@ -24,6 +25,49 @@ from backend.app.schemas.maintenance import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/maintenance", tags=["Maintenance"])
+
+
+def _build_engines_from_predictions(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Construct unique scheduler engine entries from recent prediction records."""
+    engines: List[Dict[str, Any]] = []
+    seen_engine_ids = set()
+
+    for record in records:
+        metadata = record.get("input_metadata") or {}
+        if isinstance(metadata.get("engines"), list):
+            for entry in metadata["engines"]:
+                e_id = entry.get("engine_id")
+                if e_id is not None and e_id not in seen_engine_ids:
+                    seen_engine_ids.add(e_id)
+                    engines.append(entry)
+            continue
+
+        e_id = record.get("engine_id")
+        rul = record.get("predicted_rul")
+        if e_id is None or rul is None or e_id in seen_engine_ids:
+            continue
+
+        seen_engine_ids.add(e_id)
+        rul_val = float(rul)
+        risk_level = str(record.get("risk_level") or determine_risk_category(rul_val)["level"]).upper()
+        risk_assessment = metadata.get("risk_assessment") or {}
+        priority = (
+            metadata.get("priority")
+            or risk_assessment.get("priority")
+            or (RISK_TIER_METADATA.get(risk_level) or {}).get("priority")
+            or determine_risk_category(rul_val)["priority"]
+        )
+        engines.append(
+            {
+                "engine_id": int(e_id),
+                "predicted_rul": rul_val,
+                "current_cycle": int(record.get("current_cycle", 1)),
+                "risk_level": risk_level,
+                "priority": priority,
+            }
+        )
+
+    return engines
 
 
 @router.post(
@@ -41,13 +85,10 @@ async def compute_fleet_schedule(payload: FleetScheduleRequest) -> FleetSchedule
     engines_to_schedule = payload.engines
 
     # If no explicit engine list was supplied in the request body,
-    # pull engines from the most recent fleet prediction in the database/in-memory store.
+    # pull engines from the most recent predictions in the database/in-memory store.
     if engines_to_schedule is None or len(engines_to_schedule) == 0:
-        latest_predictions = prediction_repo.get_predictions(limit=1, offset=0)
-        if latest_predictions:
-            latest = latest_predictions[0]
-            metadata = latest.get("input_metadata") or {}
-            engines_to_schedule = metadata.get("engines", [])
+        latest_items, _total = prediction_repo.get_predictions(page=1, page_size=50)
+        engines_to_schedule = _build_engines_from_predictions(latest_items)
 
     schedule_result = schedule_fleet_maintenance(
         engines=engines_to_schedule or [],

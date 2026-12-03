@@ -23,7 +23,7 @@ function renderTrajectoryTooltip({ active, payload, label }) {
         <div style={{ fontWeight: 600, color: 'var(--text-main)', marginBottom: '4px' }}>
           Flight Cycle #{label}
         </div>
-        <div style={{ color: 'var(--primary-700)', fontWeight: 600 }}>
+        <div style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
           Estimated RUL: {data.predicted_rul} cycles
         </div>
         <div style={{ marginTop: '4px' }}>

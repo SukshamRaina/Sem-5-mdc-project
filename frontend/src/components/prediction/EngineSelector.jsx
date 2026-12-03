@@ -40,8 +40,8 @@ export default function EngineSelector({
             style={{
               padding: '6px 12px',
               borderRadius: 'var(--radius-md)',
-              border: `1px solid ${isSelected ? 'var(--primary-700)' : 'var(--border-medium)'}`,
-              backgroundColor: isSelected ? 'var(--primary-50)' : '#ffffff',
+              border: `1px solid ${isSelected ? 'var(--accent-cyan)' : 'var(--border-medium)'}`,
+              backgroundColor: isSelected ? 'var(--primary-100)' : 'var(--bg-card)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -54,7 +54,7 @@ export default function EngineSelector({
               style={{
                 fontSize: '13px',
                 fontWeight: isSelected ? 700 : 500,
-                color: isSelected ? 'var(--primary-800)' : 'var(--text-main)',
+                color: isSelected ? 'var(--accent-cyan)' : 'var(--text-main)',
               }}
             >
               Engine #{p.engine_id}

@@ -82,7 +82,7 @@ export default function ExplanationPanel({ explanation, engineId }) {
           <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
             Subsystem: {item.subsystem}
           </div>
-          <div style={{ color: 'var(--primary-700)', fontWeight: 600 }}>
+          <div style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
             Model Attribution: {item.attribution}%
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
@@ -120,8 +120,8 @@ export default function ExplanationPanel({ explanation, engineId }) {
           onClick={() => setShowShapNote(!showShapNote)}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Layers size={16} style={{ color: 'var(--primary-700)' }} />
-            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--primary-800)' }}>
+            <Layers size={16} style={{ color: 'var(--accent-cyan)' }} />
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--moderate-text)' }}>
               Attribution Methodology: {attribution_method}
             </span>
           </div>
@@ -182,7 +182,7 @@ export default function ExplanationPanel({ explanation, engineId }) {
               gap: '6px',
             }}
           >
-            <Activity size={15} style={{ color: 'var(--primary-600)' }} />
+            <Activity size={15} style={{ color: 'var(--accent-cyan)' }} />
             <span>Relative Sensor Sensitivity (%)</span>
           </div>
           <p style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '14px' }}>

@@ -88,27 +88,29 @@ A thorough code audit of the current repository identified the following operati
   $$\widehat{\text{RUL}}(t) = RUL_{\max} \cdot (1 - D(t))$$
   where $RUL_{\max} = 125$ cycles.
 
-### 4.2 Governing Degradation Differential Equation
-- Mechanical wear in turbomachinery is governed by:
-  $$\frac{dD}{dt} = g_\theta(D(t), S(t), U(t))$$
-  where $S(t)$ are sensor measurements, $U(t)$ are operating conditions, and $g_\theta \ge 0$ is the learned physical degradation rate function.
-- In terms of Remaining Useful Life:
-  $$-\frac{\partial \widehat{\text{RUL}}}{\partial t} = RUL_{\max} \cdot g_\theta(S(t), U(t))$$
+### 4.2 Governing Residual Equation (Implemented PINN Objective)
+- In `backend/app/ml/pinn_model.py`, the neural network jointly outputs predicted Remaining Useful Life $\widehat{\text{RUL}}(X, t)$ and an auxiliary non-negative rate head $g_\theta(X, t) \ge 0$ (`rate_output`, Softplus, units of $[\text{cycles/cycle}]$).
+- The implemented governing equation and physics residual are:
+  $$\frac{\partial \widehat{\text{RUL}}}{\partial t} + g_\theta(X, t) = 0$$
+  $$R_{\text{phys}} = \frac{\partial \widehat{\text{RUL}}}{\partial t} + g_\theta(X, t)$$
+  where $t = 100 \cdot t_{\text{norm}}$ and $\frac{\partial \widehat{\text{RUL}}}{\partial t} = \frac{1}{100}\frac{\partial \widehat{\text{RUL}}}{\partial t_{\text{norm}}}$ is computed via `tf.GradientTape` with respect to explicit normalized time while holding sensor window $X$ fixed.
 
 ### 4.3 Physics Residual & Loss Terms
 1. **Physics Residual**:
-   $$r_{\text{physics}} = -\frac{\partial \widehat{\text{RUL}}}{\partial t} - RUL_{\max} \cdot g_\theta(S(t), U(t))$$
-   $$\mathcal{L}_{\text{physics}} = \frac{1}{B} \sum_{i=1}^B r_{\text{physics}, i}^2$$
-2. **Monotonicity Constraint (Irreversible Damage)**:
-   Since turbofan blade wear and clearance enlargement cannot spontaneously heal during operational flights:
-   $$\frac{\partial \widehat{\text{RUL}}}{\partial t} \le 0 \implies \mathcal{L}_{\text{monotonicity}} = \frac{1}{B} \sum_{i=1}^B \left( \max\left(0, \frac{\partial \widehat{\text{RUL}}_i}{\partial t}\right) \right)^2$$
-3. **Data Loss**:
+   $$R_{\text{phys}} = \frac{\partial \widehat{\text{RUL}}}{\partial t} + g_\theta(X, t)$$
+   $$\mathcal{L}_{\text{physics}} = \frac{1}{B} \sum_{i=1}^B R_{\text{phys}, i}^2$$
+2. **Soft Monotonicity Penalty**:
+   Penalizes positive partial derivatives holding window $X$ fixed (does not guarantee trajectory-wide monotonicity):
+   $$\mathcal{L}_{\text{monotonicity}} = \frac{1}{B} \sum_{i=1}^B \left( \max\left(0, \frac{\partial \widehat{\text{RUL}}_i}{\partial t}\right) \right)^2$$
+3. **Boundary Condition Penalty**:
+   $$\mathcal{L}_{\text{boundary}} = \frac{1}{B} \sum_{i=1}^B \left( \max\left(0, -\widehat{\text{RUL}}_i\right) \right)^2$$
+4. **Data Loss**:
    $$\mathcal{L}_{\text{data}} = \frac{1}{B} \sum_{i=1}^B (\text{RUL}_{i} - \widehat{\text{RUL}}_i)^2$$
-4. **Composite Training Loss**:
-   $$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{data}} + \lambda_{\text{physics}} \mathcal{L}_{\text{physics}} + \lambda_{\text{constraint}} \mathcal{L}_{\text{monotonicity}}$$
-   where $\lambda_{\text{physics}} = 0.1$ and $\lambda_{\text{constraint}} = 0.1$.
+5. **Composite Training Loss**:
+   $$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{data}} + \lambda_{\text{physics}} \mathcal{L}_{\text{physics}} + \lambda_{\text{monotonicity}} \mathcal{L}_{\text{monotonicity}} + \lambda_{\text{boundary}} \mathcal{L}_{\text{boundary}}$$
+   where $\lambda_{\text{physics}} = 0.1$, $\lambda_{\text{monotonicity}} = 0.1$, and $\lambda_{\text{boundary}} = 0.05$.
 
-Derivatives $\frac{\partial \widehat{\text{RUL}}}{\partial t}$ are calculated via exact **automatic differentiation** (`tf.GradientTape`) with respect to normalized operational time $t$.
+Derivatives $\frac{\partial \widehat{\text{RUL}}}{\partial t}$ are calculated via `tf.GradientTape` with respect to explicit normalized time $t_{\text{norm}}$ while holding $X$ fixed, not along evolving sensor trajectories $X(t)$.
 
 ---
 

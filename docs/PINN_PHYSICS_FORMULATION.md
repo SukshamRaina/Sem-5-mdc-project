@@ -78,10 +78,10 @@ Turbofan gas-path component degradation (blade erosion, aerodynamic fouling, the
 
 In our physics-constrained empirical degradation model, the neural network predicts:
 1. **Remaining Useful Life**: $\widehat{\text{RUL}}(X, t)$ via an unconstrained linear head (bias init $+60.0$) in physical units of $[\text{cycles}]$.
-2. **Instantaneous Degradation Rate**: $g_\theta(X, t) \ge 0$ via a Softplus activation head in dimensionless units of $[\text{cycles of RUL} / \text{flight cycle}]$.
+2. **Auxiliary Rate-Head Output (Uncalibrated)**: $g_\theta(X, t) \ge 0$ via a Softplus activation head in dimensionless units of $[\text{cycles of RUL} / \text{flight cycle}]$ (coupled only through the soft physics residual loss; not a calibrated physical degradation rate).
 
-The governing ordinary differential equation (ODE) is:
-$$\frac{d(\widehat{\text{RUL}})}{dt} = -g_\theta(X(t), t), \quad g_\theta(X(t), t) \ge 0$$
+The governing ordinary differential equation (ODE) and physics residual implemented in `PINNTrainer` are:
+$$\frac{d(\widehat{\text{RUL}})}{dt} + g_\theta(X(t), t) = 0, \quad g_\theta(X(t), t) \ge 0$$
 
 #### Relationship to Latent Damage Index $D(t)$:
 Let $D(t) \in [0, 1]$ denote the normalized latent damage index ($0.0 = \text{nominal new}$, $1.0 = \text{failure threshold}$):
@@ -90,7 +90,7 @@ $$D(t) = 1.0 - \frac{\widehat{\text{RUL}}(t)}{RUL_{\max}}, \quad RUL_{\max} = 12
 Differentiating with respect to operational flight cycles $t$:
 $$\frac{dD}{dt} = -\frac{1}{RUL_{\max}} \frac{d(\widehat{\text{RUL}})}{dt} = \frac{g_\theta(X(t), t)}{RUL_{\max}} \quad \left[\frac{1}{\text{cycle}}\right]$$
 
-Thus, the neural network's rate head $g_\theta(X, t)$ represents the **direct RUL consumption rate** ($[\text{cycles}/\text{cycle}]$), while $\frac{g_\theta}{RUL_{\max}}$ represents the fractional damage accumulation rate ($[1/\text{cycle}]$).
+In the mathematical formulation, $g_\theta(X, t)$ acts as the **auxiliary rate-head output (uncalibrated)** opposing $\frac{d(\widehat{\text{RUL}})}{dt}$, while $\frac{g_\theta}{RUL_{\max}}$ corresponds to the nominal damage-rate term ($[1/\text{cycle}]$); empirically, $g_\theta$ receives no direct supervised target and is not a calibrated physical degradation rate (Section 6).
 
 Rearranging the governing ODE yields the **Dimensionally Balanced Physics Residual**:
 $$\mathcal{R}_{\text{phys}} = \frac{d(\widehat{\text{RUL}})}{dt} + g_\theta(X(t), t) = 0$$
@@ -129,7 +129,7 @@ with tf.GradientTape() as outer_tape:
 - $t$ has units of **operating flight cycles**.
 - Therefore, the physical derivative $\frac{\partial \widehat{\text{RUL}}}{\partial t}$ is **dimensionless** ($\text{cycles}/\text{cycle}$):
   $$\left[ \frac{\partial \widehat{\text{RUL}}}{\partial t} \right] = \frac{\text{cycles}}{\text{cycle}} \approx \begin{cases} 0.0 & \text{during healthy plateau} \\ -1.0 & \text{during nominal wear} \\ < -1.0 & \text{during accelerated late wear} \end{cases}$$
-- The learned degradation rate head $g_\theta \ge 0$ (via Softplus) represents the non-negative instantaneous wear rate $[\text{cycles}/\text{cycle}]$.
+- The auxiliary rate-head output (uncalibrated) $g_\theta \ge 0$ (via Softplus) enters the physics residual in nominal $[\text{cycles}/\text{cycle}]$ units, though without direct supervised calibration it must not be interpreted as a calibrated physical wear or degradation rate.
 
 ### 5.2 Composite Loss Function
 The total optimization objective $\mathcal{L}_{\text{total}}$ is a composite multi-objective loss:
@@ -165,5 +165,5 @@ $$\mathcal{L}_{\text{boundary}} = \frac{1}{B} \sum_{i=1}^B \left( \max(0, -\wide
 
 1. **Piecewise Linear RUL Plateau**: Assumes initial degradation is negligible prior to cycle $t_{\text{init}} = t_{\text{failure}} - 125$. Real crack growth may follow smooth sub-exponential curves.
 2. **Discrete vs. Continuous Cycles**: Flight cycles are discrete integer flights; we model $t$ continuously to evaluate analytical automatic derivatives.
-3. **No In-Flight Healing**: Assumes no mid-mission maintenance occurs, justifying strict monotonicity.
-4. **Constrained Empirical Kinetics**: $g_\theta$ is a learned empirical degradation rate function rather than an OEM-certified metallurgical creep equation.
+3. **Soft Regularization vs. Hard Monotonicity**: The monotonicity penalty $\mathcal{L}_{\text{monotonicity}}$ acts on $\frac{\partial \widehat{\text{RUL}}}{\partial t_{\text{cycles}}}\big|_X$ (holding window $X$ fixed, scaled much smaller than $\mathcal{L}_{\text{data}}$). It is a soft training regularizer rather than a hard constraint over evolving sensor sequences $X(t)$, so neither negative derivatives nor strictly monotonic trajectories are guaranteed.
+4. **Uncalibrated Auxiliary Rate Head**: $g_\theta$ (`rate_output`) receives no direct supervised ground-truth rate labels and optimizes only against the residual with $-\frac{\partial \widehat{\text{RUL}}}{\partial t}\big|_X$; therefore $g_\theta$ is an uncalibrated auxiliary residual output rather than an experimentally calibrated physical wear rate or OEM creep equation.

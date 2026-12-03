@@ -9,6 +9,7 @@ Comprehensive Unit and Integration Tests for Phase 4:
 """
 
 from pathlib import Path
+from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
@@ -19,6 +20,7 @@ from backend.app.ml.explainer import ModelExplainer
 from backend.app.ml.risk import determine_risk_category, generate_maintenance_recommendation
 from backend.app.ml.scheduler import schedule_fleet_maintenance
 from backend.app.ml.preprocessor import DEFAULT_FEATURE_COLUMNS
+from backend.app.schemas.maintenance import FleetScheduleResponse
 
 
 @pytest.fixture(scope="module")
@@ -329,3 +331,89 @@ def test_predict_includes_phase4_fields(client: TestClient):
     assert engine["risk_assessment"]["is_prototype_rule"] is True
     assert engine["maintenance_recommendation"]["human_review_required"] is True
     assert len(engine["explanation"]["top_contributing_sensors"]) > 0
+
+
+# ====================================================================
+# Test 8: Phase 1 Remediation Regression Tests
+# ====================================================================
+def test_schedule_fleet_maintenance_empty_passes_pydantic_validation():
+    """Empty engine lists must return all required FleetScheduleResponse fields including lead_time_cycles."""
+    raw = schedule_fleet_maintenance([], hangar_capacity=3, lead_time_cycles=7)
+    validated = FleetScheduleResponse(**raw)
+    assert validated.total_engines == 0
+    assert validated.hangar_capacity == 3
+    assert validated.lead_time_cycles == 7
+    assert validated.total_slots == 0
+    assert validated.schedule == []
+
+
+def test_api_schedule_endpoint_omitted_engines_empty_history(client: TestClient):
+    """POST /maintenance/schedule without engines returns valid empty schedule when history is empty."""
+    with patch("backend.app.db.repository.get_supabase_client", return_value=None):
+        res = client.post("/maintenance/schedule", json={"hangar_capacity": 2, "lead_time_cycles": 5})
+
+    assert res.status_code == 200
+    data = res.json()
+    assert data["total_engines"] == 0
+    assert data["hangar_capacity"] == 2
+    assert data["lead_time_cycles"] == 5
+    assert data["total_slots"] == 0
+    assert data["schedule"] == []
+
+
+def test_api_schedule_endpoint_omitted_engines_uses_recent_predictions(client: TestClient):
+    """POST /maintenance/schedule without engines builds a schedule from latest stored prediction records."""
+    with patch("backend.app.db.repository.get_supabase_client", return_value=None):
+        # Insert an older prediction for engine 1 first, then a newer batch for engines 1 and 2
+        prediction_repo.save_predictions(
+            [
+                {
+                    "engine_id": 1,
+                    "current_cycle": 100,
+                    "cycles_analyzed": 100,
+                    "predicted_rul": 95.0,
+                    "risk_level": "HEALTHY",
+                    "model_version": "pinn-fd001-v1.0",
+                    "features_used": [],
+                    "input_metadata": {},
+                }
+            ]
+        )
+        prediction_repo.save_predictions(
+            [
+                {
+                    "engine_id": 1,
+                    "current_cycle": 190,
+                    "cycles_analyzed": 190,
+                    "predicted_rul": 14.0,
+                    "risk_level": "CRITICAL",
+                    "model_version": "pinn-fd001-v1.0",
+                    "features_used": [],
+                    "input_metadata": {"priority": "P1_IMMEDIATE"},
+                },
+                {
+                    "engine_id": 2,
+                    "current_cycle": 140,
+                    "cycles_analyzed": 140,
+                    "predicted_rul": 38.0,
+                    "risk_level": "WARNING",
+                    "model_version": "pinn-fd001-v1.0",
+                    "features_used": [],
+                    "input_metadata": {},
+                },
+            ]
+        )
+
+        res = client.post("/maintenance/schedule", json={"hangar_capacity": 2, "lead_time_cycles": 6})
+
+    assert res.status_code == 200
+    data = res.json()
+    assert data["total_engines"] == 2
+    assert data["lead_time_cycles"] == 6
+    assert len(data["schedule"]) == 2
+    # Newest engine 1 record (CRITICAL, RUL 14.0) should take priority #1
+    assert data["schedule"][0]["engine_id"] == 1
+    assert data["schedule"][0]["priority"] == "P1_IMMEDIATE"
+    assert data["schedule"][0]["predicted_rul"] == 14.0
+    assert data["schedule"][1]["engine_id"] == 2
+    assert data["schedule"][1]["priority"] == "P2_URGENT"

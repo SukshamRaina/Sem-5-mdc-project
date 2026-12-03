@@ -61,6 +61,7 @@ def schedule_fleet_maintenance(
         return {
             "total_engines": 0,
             "hangar_capacity": capacity,
+            "lead_time_cycles": lead_time,
             "total_slots": 0,
             "schedule": [],
             "bottleneck_warning": None,

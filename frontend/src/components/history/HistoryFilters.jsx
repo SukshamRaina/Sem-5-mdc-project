@@ -19,7 +19,7 @@ export default function HistoryFilters({
         justifyContent: 'space-between',
         gap: '12px',
         padding: '12px 16px',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border-light)',
         borderRadius: 'var(--radius-md)',
         marginBottom: '16px',

@@ -620,7 +620,7 @@ export default function App() {
                       Target C-MAPSS Fleet Sub-dataset
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                      Selects calibrated PINN weights, flight regime clustering, and feature scalers
+                      Selects dataset-specific PINN weights, flight regime clustering, and feature scalers
                     </div>
                   </div>
 

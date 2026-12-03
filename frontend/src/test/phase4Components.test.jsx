@@ -5,6 +5,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import ExplanationPanel from '../components/prediction/ExplanationPanel';
 import FleetSchedulerCard from '../components/maintenance/FleetSchedulerCard';
 import EngineRulCard from '../components/prediction/EngineRulCard';
+import FleetAnalyticsOverview from '../components/dashboard/FleetAnalyticsOverview';
+import SampleFileSelector from '../components/upload/SampleFileSelector';
 
 describe('Phase 4 Frontend Components', () => {
   describe('ExplanationPanel Component', () => {
@@ -138,6 +140,108 @@ describe('Phase 4 Frontend Components', () => {
       expect(screen.getByText(/Conduct hot-section borescope inspection/i)).toBeInTheDocument();
       expect(screen.getByText(/Policy: RULE_CRITICAL_IMMEDIATE_DISPATCH_LIMIT/i)).toBeInTheDocument();
       expect(screen.getByText(/NOT a certified aviation airworthiness or dispatch limit/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('FleetAnalyticsOverview Active Batch Regression', () => {
+    it('renders active prediction batch using backend avg_rul field without crashing', () => {
+      const apiShapedPredictionResponse = {
+        success: true,
+        dataset: 'FD001',
+        model_type: 'PINN',
+        model_version: 'pinn-fd001-v1.0',
+        fleet_summary: {
+          total_engines: 2,
+          critical_count: 1,
+          warning_count: 0,
+          moderate_count: 0,
+          healthy_count: 1,
+          min_rul: 14.2,
+          avg_rul: 64.6,
+          highest_risk_engine_id: 1,
+        },
+        predictions: [
+          {
+            engine_id: 1,
+            current_cycle: 190,
+            cycles_analyzed: 190,
+            predicted_rul: 14.2,
+            risk_level: 'CRITICAL',
+          },
+          {
+            engine_id: 2,
+            current_cycle: 80,
+            cycles_analyzed: 80,
+            predicted_rul: 115.0,
+            risk_level: 'HEALTHY',
+          },
+        ],
+      };
+
+      render(
+        <FleetAnalyticsOverview
+          predictionResponse={apiShapedPredictionResponse}
+          historyRecords={[]}
+          historyTotal={0}
+        />
+      );
+
+      expect(screen.getByText('Fleet Mean RUL')).toBeInTheDocument();
+      expect(screen.getByText('64.6')).toBeInTheDocument();
+      expect(screen.getByText('Active multi-engine batch')).toBeInTheDocument();
+      expect(screen.getByText('50%')).toBeInTheDocument();
+    });
+
+    it('handles missing fleet_summary safely when active predictions exist', () => {
+      const partialResponse = {
+        predictions: [
+          { engine_id: 1, predicted_rul: 20.0, risk_level: 'CRITICAL' },
+          { engine_id: 2, predicted_rul: 90.0, risk_level: 'HEALTHY' },
+        ],
+        fleet_summary: null,
+      };
+
+      render(
+        <FleetAnalyticsOverview
+          predictionResponse={partialResponse}
+          historyRecords={[]}
+          historyTotal={0}
+        />
+      );
+
+      expect(screen.getByText('55.0')).toBeInTheDocument();
+    });
+  });
+
+  describe('UI Contrast & Readability Verification', () => {
+    it('renders Quick Test dataset cards with dark text hierarchy on white cards', () => {
+      render(<SampleFileSelector onSelectSample={vi.fn()} disabled={false} />);
+
+      const fd001Title = screen.getByText('FD001 Engine #1 (31 Cycles)');
+      const fd002Badge = screen.getByText('FD002 6-Regimes');
+      const fd004Desc = screen.getByText(/Complex multi-regime flight profile/i);
+
+      expect(fd001Title).toHaveStyle({ color: '#0f172a' });
+      expect(fd004Desc).toHaveStyle({ color: '#334155' });
+      expect(fd002Badge).toHaveStyle({ color: '#4c1d95', backgroundColor: '#ede9fe' });
+    });
+
+    it('renders Hangar & Depot inputs with explicit high-contrast text color', () => {
+      render(
+        <FleetSchedulerCard
+          scheduleData={{ total_engines: 0, total_slots: 0, hangar_capacity: 2, lead_time_cycles: 5, schedule: [] }}
+          onUpdateCapacity={vi.fn()}
+          onCreateWorkOrder={vi.fn()}
+        />
+      );
+
+      const bayInput = screen.getByLabelText(/Hangar Bay Capacity/i);
+      const leadInput = screen.getByLabelText(/Service Lead Time Buffer/i);
+      const recalcBtn = screen.getByRole('button', { name: /Recalculate Slot Allocation/i });
+
+      expect(bayInput).toHaveStyle({ color: 'var(--text-main)' });
+      expect(leadInput).toHaveStyle({ color: 'var(--text-main)' });
+      expect(recalcBtn).toBeEnabled();
     });
   });
 });

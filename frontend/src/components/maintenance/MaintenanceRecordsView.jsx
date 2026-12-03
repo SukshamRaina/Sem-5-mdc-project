@@ -167,12 +167,15 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                 placeholder="Filter Engine #"
                 value={engineFilter}
                 onChange={(e) => setEngineFilter(e.target.value)}
+                className="form-input"
                 style={{
                   width: '130px',
                   padding: '5px 8px 5px 28px',
                   fontSize: '12px',
                   border: '1px solid var(--border-medium)',
                   borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--bg-card-subtle)',
+                  color: 'var(--text-main)',
                 }}
               />
               <Search
@@ -292,7 +295,7 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                     </td>
                     <td style={{ fontSize: '12px', color: 'var(--text-body)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <UserCheck size={12} style={{ color: 'var(--primary-600)' }} />
+                        <UserCheck size={12} style={{ color: 'var(--accent-cyan)' }} />
                         <span>{rec.technician_id || 'Unassigned'}</span>
                       </div>
                     </td>
@@ -307,12 +310,14 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                       <select
                         value={rec.status}
                         onChange={(e) => handleStatusChange(rec.id, e.target.value)}
+                        className="form-select"
                         style={{
                           fontSize: '11px',
                           padding: '3px 6px',
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border-medium)',
-                          backgroundColor: 'var(--bg-canvas)',
+                          backgroundColor: 'var(--bg-card-subtle)',
+                          color: 'var(--text-main)',
                         }}
                       >
                         <option value="PENDING">PENDING</option>
@@ -355,7 +360,7 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
           >
             <div className="card-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Wrench size={18} style={{ color: 'var(--primary-600)' }} />
+                <Wrench size={18} style={{ color: 'var(--accent-cyan)' }} />
                 <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-main)' }}>
                   Create Maintenance Work Order
                 </span>
@@ -373,7 +378,7 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
             <form onSubmit={handleCreateRecord} style={{ padding: '20px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-body)', marginBottom: '4px' }}>
                     Engine Unit ID *
                   </label>
                   <input
@@ -381,18 +386,21 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                     required
                     value={formEngineId}
                     onChange={(e) => setFormEngineId(e.target.value)}
+                    className="form-input"
                     style={{
                       width: '100%',
                       padding: '8px 10px',
                       fontSize: '13px',
                       border: '1px solid var(--border-medium)',
                       borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-card-subtle)',
+                      color: 'var(--text-main)',
                     }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-body)', marginBottom: '4px' }}>
                     Target Cycle Deadline
                   </label>
                   <input
@@ -400,19 +408,22 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                     placeholder="e.g. 175"
                     value={formScheduledCycle}
                     onChange={(e) => setFormScheduledCycle(e.target.value)}
+                    className="form-input"
                     style={{
                       width: '100%',
                       padding: '8px 10px',
                       fontSize: '13px',
                       border: '1px solid var(--border-medium)',
                       borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-card-subtle)',
+                      color: 'var(--text-main)',
                     }}
                   />
                 </div>
               </div>
 
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-body)', marginBottom: '4px' }}>
                   Maintenance Action / Description *
                 </label>
                 <textarea
@@ -421,6 +432,7 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                   value={formAction}
                   onChange={(e) => setFormAction(e.target.value)}
                   placeholder="e.g. Borescope inspection of HPC stages 4-7 and fan blade seal replacement."
+                  className="form-input"
                   style={{
                     width: '100%',
                     padding: '8px 10px',
@@ -428,13 +440,15 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                     border: '1px solid var(--border-medium)',
                     borderRadius: 'var(--radius-sm)',
                     fontFamily: 'inherit',
+                    backgroundColor: 'var(--bg-card-subtle)',
+                    color: 'var(--text-main)',
                   }}
                 />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-body)', marginBottom: '4px' }}>
                     Technician Badge / ID
                   </label>
                   <input
@@ -442,30 +456,35 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                     placeholder="TECH-482"
                     value={formTechnician}
                     onChange={(e) => setFormTechnician(e.target.value)}
+                    className="form-input"
                     style={{
                       width: '100%',
                       padding: '8px 10px',
                       fontSize: '13px',
                       border: '1px solid var(--border-medium)',
                       borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--bg-card-subtle)',
+                      color: 'var(--text-main)',
                     }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-body)', marginBottom: '4px' }}>
                     Initial Status
                   </label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value)}
+                    className="form-select"
                     style={{
                       width: '100%',
                       padding: '8px 10px',
                       fontSize: '13px',
                       border: '1px solid var(--border-medium)',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-canvas)',
+                      backgroundColor: 'var(--bg-card-subtle)',
+                      color: 'var(--text-main)',
                     }}
                   >
                     <option value="PENDING">PENDING</option>
@@ -476,7 +495,7 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
               </div>
 
               <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-body)', marginBottom: '4px' }}>
                   Engineering Notes & Human Review Sign-Off
                 </label>
                 <textarea
@@ -484,6 +503,7 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Additional observations, part numbers, or A&P engineer verification comments."
+                  className="form-input"
                   style={{
                     width: '100%',
                     padding: '8px 10px',
@@ -491,6 +511,8 @@ export default function MaintenanceRecordsView({ initialWorkOrderData = null, on
                     border: '1px solid var(--border-medium)',
                     borderRadius: 'var(--radius-sm)',
                     fontFamily: 'inherit',
+                    backgroundColor: 'var(--bg-card-subtle)',
+                    color: 'var(--text-main)',
                   }}
                 />
               </div>

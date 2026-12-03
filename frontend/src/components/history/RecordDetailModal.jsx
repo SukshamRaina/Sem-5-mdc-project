@@ -187,13 +187,13 @@ export default function RecordDetailModal({ record, isOpen, onClose }) {
               gap: '6px',
             }}
           >
-            <Wrench size={14} style={{ color: 'var(--primary-700)' }} />
+            <Wrench size={14} style={{ color: 'var(--accent-cyan)' }} />
             <span>ENGINEERING ADVISORY RECOMMENDATION</span>
           </div>
           <div
             style={{
               padding: '12px 14px',
-              backgroundColor: '#ffffff',
+              backgroundColor: 'var(--bg-card-subtle)',
               border: '1px solid var(--border-light)',
               borderRadius: 'var(--radius-sm)',
               fontSize: '13px',

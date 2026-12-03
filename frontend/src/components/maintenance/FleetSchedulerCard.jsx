@@ -69,7 +69,7 @@ export default function FleetSchedulerCard({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', width: '100%', marginBottom: '4px' }}>
-          <Sliders size={14} style={{ color: 'var(--primary-600)' }} />
+          <Sliders size={14} style={{ color: 'var(--accent-cyan)' }} />
           <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>
             Hangar & Depot Capacity Constraints
           </span>
@@ -82,7 +82,7 @@ export default function FleetSchedulerCard({
               display: 'block',
               fontSize: '11px',
               fontWeight: 600,
-              color: 'var(--text-secondary)',
+              color: 'var(--text-body)',
               textTransform: 'uppercase',
               marginBottom: '4px',
             }}
@@ -94,15 +94,18 @@ export default function FleetSchedulerCard({
             type="number"
             min="1"
             max="10"
+            placeholder="e.g. 2"
             value={hangarCapacity}
             onChange={(e) => setHangarCapacity(e.target.value)}
+            className="form-input"
             style={{
               width: '140px',
               padding: '6px 10px',
               fontSize: '13px',
               border: '1px solid var(--border-medium)',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-card-subtle)',
+              color: 'var(--text-main)',
             }}
           />
         </div>
@@ -114,7 +117,7 @@ export default function FleetSchedulerCard({
               display: 'block',
               fontSize: '11px',
               fontWeight: 600,
-              color: 'var(--text-secondary)',
+              color: 'var(--text-body)',
               textTransform: 'uppercase',
               marginBottom: '4px',
             }}
@@ -126,15 +129,18 @@ export default function FleetSchedulerCard({
             type="number"
             min="0"
             max="30"
+            placeholder="e.g. 5"
             value={leadTimeCycles}
             onChange={(e) => setLeadTimeCycles(e.target.value)}
+            className="form-input"
             style={{
               width: '140px',
               padding: '6px 10px',
               fontSize: '13px',
               border: '1px solid var(--border-medium)',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-card-subtle)',
+              color: 'var(--text-main)',
             }}
           />
         </div>
@@ -150,14 +156,14 @@ export default function FleetSchedulerCard({
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '16px', alignItems: 'center' }}>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Total Fleet Units</div>
+            <div style={{ fontSize: '11px', color: 'var(--text-body)' }}>Total Fleet Units</div>
             <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
               {scheduleData?.total_engines || schedule.length}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Required Slots</div>
-            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--primary-700)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-body)' }}>Required Slots</div>
+            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--accent-cyan)' }}>
               {scheduleData?.total_slots || 0}
             </div>
           </div>
@@ -204,8 +210,8 @@ export default function FleetSchedulerCard({
           gap: '8px',
         }}
       >
-        <Info size={14} style={{ color: 'var(--primary-600)', flexShrink: 0 }} />
-        <span>
+        <Info size={14} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+        <span style={{ color: 'var(--text-body)' }}>
           <strong>Prioritization Logic:</strong> {policyDoc || 'Deterministic Multi-Criteria: (1) Priority Tier, (2) Lowest RUL, (3) Highest Accumulated Flight Cycles, (4) Engine ID ascending.'}
         </span>
       </div>
@@ -262,9 +268,9 @@ export default function FleetSchedulerCard({
                       style={{
                         padding: '3px 8px',
                         backgroundColor: 'var(--primary-50)',
-                        border: '1px solid var(--primary-100)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
                         borderRadius: 'var(--radius-sm)',
-                        color: 'var(--primary-800)',
+                        color: 'var(--accent-cyan)',
                         fontWeight: 700,
                         fontSize: '11px',
                         display: 'inline-block',
