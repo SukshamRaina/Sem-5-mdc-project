@@ -66,29 +66,74 @@ async function parseErrorResponse(response) {
 /**
  * Fetch health status of the backend API, ML model in-memory state, and Supabase connectivity.
  */
-export async function getHealth() {
+export async function getHealth({ timeoutMs = 20000, signal = null } = {}) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timedOut = false;
+  let timeoutId = null;
+
+  const onExternalAbort = () => {
+    if (controller) controller.abort();
+  };
+
+  if (signal && controller) {
+    if (signal.aborted) {
+      controller.abort();
+    } else {
+      signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  if (controller && timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
   try {
     const targetUrl = API_BASE_URL ? `${API_BASE_URL}/health` : '/health';
-    const response = await fetch(targetUrl, {
+    const fetchOptions = {
       method: 'GET',
       headers: {
         Accept: 'application/json',
       },
-    });
+      cache: 'no-store',
+    };
+    if (controller) {
+      fetchOptions.signal = controller.signal;
+    }
+
+    const response = await fetch(targetUrl, fetchOptions);
 
     if (!response.ok) {
       throw await parseErrorResponse(response);
     }
 
-    return await response.json();
+    const data = await response.json();
+    if (!data || typeof data !== 'object' || typeof data.status !== 'string') {
+      throw new ApiError('Invalid health response payload received from backend.', 502, data);
+    }
+    return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
     const location = API_BASE_URL || window?.location?.origin || 'http://127.0.0.1:8000';
+    if (timedOut) {
+      throw new ApiError(
+        `Backend health check timed out contacting ${location}.`,
+        408,
+        error
+      );
+    }
     throw new ApiError(
       `Unable to reach backend at ${location}. Ensure FastAPI service is running.`,
       0,
       error
     );
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    if (signal && controller) {
+      signal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }
 

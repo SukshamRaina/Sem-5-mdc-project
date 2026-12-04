@@ -1,9 +1,16 @@
 import React from 'react';
 import { Cpu, Database, Layers, Shield, Sliders } from 'lucide-react';
 import Card from '../common/Card';
+import { deriveHealthStatus } from '../../utils/healthStatus';
 
-export default function SystemHealthCard({ health }) {
-  const isHealthy = health?.status === 'healthy';
+export default function SystemHealthCard({ health, isCheckingHealth = false }) {
+  const {
+    isHealthy,
+    isChecking,
+    isSupabaseConnected,
+    cardDbLabel,
+    cardDbMetaLabel,
+  } = deriveHealthStatus(health, isCheckingHealth);
 
   return (
     <Card
@@ -45,11 +52,21 @@ export default function SystemHealthCard({ health }) {
             style={{
               fontSize: '16px',
               fontWeight: 700,
-              color: isHealthy ? 'var(--healthy-main)' : 'var(--critical-main)',
+              color: isHealthy
+                ? 'var(--healthy-main)'
+                : isChecking
+                ? 'var(--warning-main)'
+                : 'var(--critical-main)',
               marginTop: '6px',
             }}
           >
-            {health?.model_loaded ? 'Physics-Informed Resident' : 'Not Loaded'}
+            {health?.model_loaded
+              ? 'Physics-Informed Resident'
+              : isChecking
+              ? 'Checking...'
+              : health
+              ? 'Not Loaded'
+              : 'Offline'}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
             Model: {health?.model_type || 'PINN'} &bull; {health?.model_version || 'v1.0'}
@@ -82,11 +99,23 @@ export default function SystemHealthCard({ health }) {
             style={{
               fontSize: '16px',
               fontWeight: 700,
-              color: health?.scaler_loaded ? 'var(--healthy-main)' : 'var(--warning-main)',
+              color: health?.scaler_loaded
+                ? 'var(--healthy-main)'
+                : isChecking
+                ? 'var(--warning-main)'
+                : health
+                ? 'var(--warning-main)'
+                : 'var(--critical-main)',
               marginTop: '6px',
             }}
           >
-            {health?.scaler_loaded ? 'Fitted Scaler Ready' : 'Degraded'}
+            {health?.scaler_loaded
+              ? 'Fitted Scaler Ready'
+              : isChecking
+              ? 'Checking...'
+              : health
+              ? 'Degraded'
+              : 'Offline'}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
             Dimensions: {health?.features_count || 14} active channels
@@ -156,19 +185,18 @@ export default function SystemHealthCard({ health }) {
             style={{
               fontSize: '16px',
               fontWeight: 700,
-              color:
-                health?.database_connected && health?.database_type === 'supabase'
-                  ? 'var(--healthy-main)'
-                  : 'var(--text-main)',
+              color: isSupabaseConnected
+                ? 'var(--healthy-main)'
+                : isChecking
+                ? 'var(--warning-main)'
+                : 'var(--text-main)',
               marginTop: '6px',
             }}
           >
-            {health?.database_type === 'supabase'
-              ? 'Supabase Cloud (Live)'
-              : 'In-Memory Fallback'}
+            {cardDbLabel}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            {health?.database_connected ? 'Persistent UUID Storage' : 'Session Memory'}
+            {cardDbMetaLabel}
           </div>
         </div>
       </div>

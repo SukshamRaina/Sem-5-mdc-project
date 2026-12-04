@@ -49,6 +49,15 @@ describe('API Service Layer', () => {
 
       await expect(getHealth()).rejects.toThrow(ApiError);
     });
+
+    it('throws ApiError when backend returns non-health JSON payload', async () => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: 'Not a health payload' }),
+      });
+
+      await expect(getHealth()).rejects.toThrow(ApiError);
+    });
   });
 
   describe('predictFromCsv validation', () => {

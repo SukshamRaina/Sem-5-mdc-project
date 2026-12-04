@@ -156,4 +156,64 @@ describe('App Dashboard Full Integration', () => {
       expect(screen.getByText('113')).toBeInTheDocument();
     });
   });
+
+  it('recovers Backend Live and Supabase status when /health recovers after initial cold-start failure', async () => {
+    let healthAttempts = 0;
+    const liveHealth = {
+      status: 'healthy',
+      model_loaded: true,
+      scaler_loaded: true,
+      model_version: 'pinn-fd003-v1.0',
+      active_dataset: 'FD003',
+      features_count: 15,
+      sequence_length: 30,
+      database_connected: true,
+      database_type: 'supabase',
+    };
+
+    globalThis.fetch = vi.fn().mockImplementation((url) => {
+      if (url.includes('/health')) {
+        healthAttempts += 1;
+        if (healthAttempts === 1) {
+          return Promise.reject(new Error('Cold start 502'));
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => liveHealth,
+        });
+      }
+      if (url.includes('/predictions')) {
+        // Resolve after initial /health rejection so syncHealthIfNotHealthy runs
+        return new Promise((resolve) =>
+          setTimeout(
+            () =>
+              resolve({
+                ok: true,
+                json: async () => ({
+                  items: [],
+                  total: 565,
+                  page: 1,
+                  page_size: 20,
+                  total_pages: 29,
+                }),
+              }),
+            20
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unhandled URL: ${url}`));
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('565')).toBeInTheDocument();
+      expect(screen.getByText('Backend Live')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Supabase DB')).toBeInTheDocument();
+    expect(screen.getByText('Supabase Cloud')).toBeInTheDocument();
+    expect(screen.getByText('Nominal')).toBeInTheDocument();
+    expect(screen.getByText('Supabase')).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -18,6 +18,7 @@ import {
 
 // Parsing Utility
 import { parseTelemetry } from './utils/telemetryParser';
+import { deriveHealthStatus } from './utils/healthStatus';
 
 // Layout Components
 import Header from './components/layout/Header';
@@ -64,9 +65,12 @@ export default function App() {
   // Navigation & Health State
   const [activeTab, setActiveTab] = useState('overview');
   const [health, setHealth] = useState(null);
-  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
+  const [isCheckingHealth, setIsCheckingHealth] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const healthRef = useRef(null);
+  const healthRequestIdRef = useRef(0);
 
   // Upload & File State
   const [selectedFile, setSelectedFile] = useState(null);
@@ -100,17 +104,35 @@ export default function App() {
 
   // Check Backend Health
   const checkHealthStatus = useCallback(async () => {
+    const requestId = ++healthRequestIdRef.current;
     setIsCheckingHealth(true);
     try {
       const data = await getHealth();
-      setHealth(data);
+      if (requestId === healthRequestIdRef.current) {
+        healthRef.current = data;
+        setHealth(data);
+      }
+      return data;
     } catch (err) {
       console.warn('Backend health check error:', err);
-      setHealth(null);
+      if (requestId === healthRequestIdRef.current) {
+        healthRef.current = null;
+        setHealth(null);
+      }
+      return null;
     } finally {
-      setIsCheckingHealth(false);
+      if (requestId === healthRequestIdRef.current) {
+        setIsCheckingHealth(false);
+      }
     }
   }, []);
+
+  // Re-sync /health whenever another backend call succeeds while health is missing or degraded
+  const syncHealthIfNotHealthy = useCallback(() => {
+    if (healthRef.current?.status !== 'healthy') {
+      checkHealthStatus();
+    }
+  }, [checkHealthStatus]);
 
   // Fetch History Records
   const fetchHistory = useCallback(async () => {
@@ -126,18 +148,41 @@ export default function App() {
       setHistoryRecords(data.items || []);
       setHistoryTotal(data.total || 0);
       setHistoryTotalPages(data.total_pages || 1);
+      syncHealthIfNotHealthy();
     } catch (err) {
       setHistoryError(err.message || 'Failed to retrieve prediction records.');
     } finally {
       setIsHistoryLoading(false);
     }
-  }, [historyPage, historyPageSize, historyEngineFilter, historyRiskFilter]);
+  }, [historyPage, historyPageSize, historyEngineFilter, historyRiskFilter, syncHealthIfNotHealthy]);
 
-  // Initial Load
+  // Initial History Load
   useEffect(() => {
-    checkHealthStatus();
     fetchHistory();
-  }, [checkHealthStatus, fetchHistory]);
+  }, [fetchHistory]);
+
+  // Health Check & Adaptive Polling (5s retry while offline/degraded, 30s refresh when healthy)
+  useEffect(() => {
+    let cancelled = false;
+    let timerId = null;
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const delayMs = healthRef.current?.status === 'healthy' ? 30000 : 5000;
+      timerId = setTimeout(async () => {
+        if (cancelled) return;
+        await checkHealthStatus();
+        scheduleNext();
+      }, delayMs);
+    };
+
+    checkHealthStatus().then(scheduleNext);
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [checkHealthStatus]);
 
   // Telemetry parser for local observation curves
   const parseLocalFileForSensorCurves = async (file) => {
@@ -221,8 +266,9 @@ export default function App() {
         setSelectedEngineId(response.predictions[0].engine_id);
       }
 
-      // Refresh database history
+      // Refresh database history & recover health indicator if needed
       fetchHistory();
+      syncHealthIfNotHealthy();
 
       // Switch to results tab to display predictions
       setActiveTab('results');
@@ -257,13 +303,14 @@ export default function App() {
           engines,
         });
         setFleetSchedule(scheduleData);
+        syncHealthIfNotHealthy();
       } catch (err) {
         console.warn('Failed to update fleet schedule:', err);
       } finally {
         setIsScheduleLoading(false);
       }
     },
-    [predictionResponse]
+    [predictionResponse, syncHealthIfNotHealthy]
   );
 
   // Load schedule if entering maintenance tab with empty schedule
@@ -289,6 +336,13 @@ export default function App() {
     historyRecords.map((r) => r.engine_id)
   ).size;
 
+  const {
+    isSupabaseConnected,
+    overviewDbModeLabel,
+    overviewDbMetaLabel,
+    overviewLogBadgeLabel,
+  } = deriveHealthStatus(health, isCheckingHealth);
+
   return (
     <div className="app-shell">
       {/* Collapsible Aviation Sidebar Navigation */}
@@ -301,6 +355,7 @@ export default function App() {
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         health={health}
+        isCheckingHealth={isCheckingHealth}
       />
 
       {/* Main Shell Container */}
@@ -350,7 +405,7 @@ export default function App() {
               />
 
               {/* Live Backend & ML State Card */}
-              <SystemHealthCard health={health} />
+              <SystemHealthCard health={health} isCheckingHealth={isCheckingHealth} />
 
               {/* Section 1: Active Inference Fleet Summary */}
               <div style={{ margin: '8px 0' }}>
@@ -405,7 +460,7 @@ export default function App() {
                     className="badge badge-neutral"
                     style={{ textTransform: 'none', fontWeight: 500 }}
                   >
-                    Persistent Supabase Log
+                    {overviewLogBadgeLabel}
                   </span>
                 </div>
 
@@ -448,16 +503,15 @@ export default function App() {
                       className="stat-value"
                       style={{
                         fontSize: '20px',
-                        color:
-                          health?.database_connected && health?.database_type === 'supabase'
-                            ? 'var(--healthy-main)'
-                            : 'var(--text-main)',
+                        color: isSupabaseConnected
+                          ? 'var(--healthy-main)'
+                          : 'var(--text-main)',
                       }}
                     >
-                      {health?.database_type === 'supabase' ? 'Supabase Cloud' : 'In-Memory Fallback'}
+                      {overviewDbModeLabel}
                     </div>
                     <div className="stat-meta">
-                      {health?.database_connected ? 'Connected with UUID keys' : 'Resilient local mode'}
+                      {overviewDbMetaLabel}
                     </div>
                   </div>
                 </div>

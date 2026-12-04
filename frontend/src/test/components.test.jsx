@@ -4,6 +4,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 // Components
 import Header from '../components/layout/Header';
+import Sidebar from '../components/layout/Sidebar';
+import SystemHealthCard from '../components/dashboard/SystemHealthCard';
 import Navbar from '../components/layout/Navbar';
 import EngineRulCard from '../components/prediction/EngineRulCard';
 import FleetSummaryCards from '../components/dashboard/FleetSummaryCards';
@@ -55,6 +57,106 @@ describe('Frontend React Components', () => {
         />
       );
       expect(screen.getByText('Backend Offline')).toBeInTheDocument();
+      expect(screen.getByText('DB Offline')).toBeInTheDocument();
+    });
+
+    it('renders checking status only while active health request is in flight', () => {
+      render(
+        <Header
+          health={null}
+          isCheckingHealth={true}
+          onRefreshHealth={vi.fn()}
+        />
+      );
+      expect(screen.getByText('Checking...')).toBeInTheDocument();
+      expect(screen.getByText('DB Checking...')).toBeInTheDocument();
+      expect(screen.queryByText('Backend Offline')).not.toBeInTheDocument();
+    });
+
+    it('renders In-Memory only when backend reports in-memory storage', () => {
+      render(
+        <Header
+          health={{
+            status: 'healthy',
+            model_loaded: true,
+            database_connected: false,
+            database_type: 'in-memory-fallback',
+          }}
+          isCheckingHealth={false}
+          onRefreshHealth={vi.fn()}
+        />
+      );
+      expect(screen.getByText('Backend Live')).toBeInTheDocument();
+      expect(screen.getByText('In-Memory')).toBeInTheDocument();
+    });
+
+    it('requires database_connected=true before displaying Supabase DB', () => {
+      render(
+        <Header
+          health={{
+            status: 'healthy',
+            model_loaded: true,
+            database_connected: false,
+            database_type: 'supabase',
+          }}
+          isCheckingHealth={false}
+          onRefreshHealth={vi.fn()}
+        />
+      );
+      expect(screen.queryByText('Supabase DB')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Sidebar & SystemHealthCard Status Consistency', () => {
+    it('does not display In-Memory when health check failed and backend is offline', () => {
+      render(
+        <>
+          <Sidebar
+            activeTab="overview"
+            onTabChange={vi.fn()}
+            hasActivePrediction={false}
+            isCollapsed={false}
+            onToggleCollapse={vi.fn()}
+            isMobileOpen={false}
+            onCloseMobile={vi.fn()}
+            health={null}
+            isCheckingHealth={false}
+          />
+          <SystemHealthCard health={null} isCheckingHealth={false} />
+        </>
+      );
+      expect(screen.queryByText('In-Memory')).not.toBeInTheDocument();
+      expect(screen.queryByText('In-Memory Fallback')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('displays Supabase and Nominal when real health confirms connection', () => {
+      const liveHealth = {
+        status: 'healthy',
+        model_loaded: true,
+        scaler_loaded: true,
+        database_connected: true,
+        database_type: 'supabase',
+      };
+      render(
+        <>
+          <Sidebar
+            activeTab="overview"
+            onTabChange={vi.fn()}
+            hasActivePrediction={false}
+            isCollapsed={false}
+            onToggleCollapse={vi.fn()}
+            isMobileOpen={false}
+            onCloseMobile={vi.fn()}
+            health={liveHealth}
+            isCheckingHealth={false}
+          />
+          <SystemHealthCard health={liveHealth} isCheckingHealth={false} />
+        </>
+      );
+      expect(screen.getByText('Nominal')).toBeInTheDocument();
+      expect(screen.getByText('Supabase')).toBeInTheDocument();
+      expect(screen.getByText('Supabase Cloud (Live)')).toBeInTheDocument();
     });
   });
 

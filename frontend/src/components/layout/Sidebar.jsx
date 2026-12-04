@@ -16,6 +16,7 @@ import {
   Database,
   X,
 } from 'lucide-react';
+import { deriveHealthStatus } from '../../utils/healthStatus';
 
 export default function Sidebar({
   activeTab,
@@ -26,6 +27,7 @@ export default function Sidebar({
   isMobileOpen,
   onCloseMobile,
   health,
+  isCheckingHealth = false,
 }) {
   const navItems = [
     {
@@ -85,7 +87,14 @@ export default function Sidebar({
     }
   };
 
-  const isHealthy = health?.status === 'healthy';
+  const {
+    isHealthy,
+    isDegraded,
+    isChecking,
+    isSupabaseConnected,
+    telemetryStatusLabel,
+    sidebarStoreLabel,
+  } = deriveHealthStatus(health, isCheckingHealth);
 
   return (
     <>
@@ -228,8 +237,17 @@ export default function Sidebar({
                 <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <Activity size={12} /> Status:
                 </span>
-                <span style={{ color: isHealthy ? 'var(--healthy-main)' : 'var(--critical-main)', fontWeight: 600 }}>
-                  {isHealthy ? 'Nominal' : 'Offline'}
+                <span
+                  style={{
+                    color: isHealthy
+                      ? 'var(--healthy-main)'
+                      : isDegraded || isChecking
+                      ? 'var(--warning-main)'
+                      : 'var(--critical-main)',
+                    fontWeight: 600,
+                  }}
+                >
+                  {telemetryStatusLabel}
                 </span>
               </div>
 
@@ -246,8 +264,17 @@ export default function Sidebar({
                 <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <Database size={12} /> Store:
                 </span>
-                <span style={{ color: 'var(--text-body)', fontWeight: 500 }}>
-                  {health?.database_type === 'supabase' ? 'Supabase' : 'In-Memory'}
+                <span
+                  style={{
+                    color: isSupabaseConnected
+                      ? 'var(--healthy-text)'
+                      : isChecking
+                      ? 'var(--warning-text)'
+                      : 'var(--text-body)',
+                    fontWeight: 500,
+                  }}
+                >
+                  {sidebarStoreLabel}
                 </span>
               </div>
             </div>

@@ -5,6 +5,7 @@ import {
   RefreshCw,
   Menu,
 } from 'lucide-react';
+import { deriveHealthStatus } from '../../utils/healthStatus';
 
 export default function Header({
   health,
@@ -12,8 +13,16 @@ export default function Header({
   onRefreshHealth,
   onToggleMobileSidebar,
 }) {
-  const isHealthy = health?.status === 'healthy';
-  const isDegraded = health?.status === 'degraded';
+  const {
+    isChecking,
+    isHealthy,
+    isDegraded,
+    isSupabaseConnected,
+    isInMemory,
+    backendLabel,
+    headerDbLabel,
+    headerDbTitle,
+  } = deriveHealthStatus(health, isCheckingHealth);
 
   return (
     <header className="top-header">
@@ -60,21 +69,21 @@ export default function Header({
 
         {/* System Status Indicators & Reconnect */}
         <div className="header-status">
-          {/* Supabase status indicator */}
+          {/* Database status indicator */}
           <div
-            className="status-pill status-neutral"
-            title={
-              health?.database_connected
-                ? `Database Connected (${health.database_type})`
-                : 'Operating in In-Memory Cache Mode'
-            }
+            className={`status-pill ${
+              isSupabaseConnected
+                ? 'status-neutral'
+                : isInMemory
+                ? 'status-warning'
+                : isChecking
+                ? 'status-neutral'
+                : 'status-critical'
+            }`}
+            title={headerDbTitle}
           >
             <Database size={13} style={{ color: 'var(--text-secondary)' }} />
-            <span>
-              {health?.database_type === 'supabase'
-                ? 'Supabase DB'
-                : health?.database_type || 'DB Checking...'}
-            </span>
+            <span>{headerDbLabel}</span>
           </div>
 
           {/* System Health Status */}
@@ -82,7 +91,7 @@ export default function Header({
             className={`status-pill ${
               isHealthy
                 ? 'status-healthy'
-                : isDegraded
+                : isDegraded || isChecking
                 ? 'status-warning'
                 : 'status-critical'
             }`}
@@ -91,6 +100,8 @@ export default function Header({
                 ? `FastAPI Backend Online & ML Model Ready (${health?.model_version})`
                 : isDegraded
                 ? 'Backend degraded: ML model or scaler not loaded'
+                : isChecking
+                ? 'Checking FastAPI Backend health...'
                 : 'FastAPI Backend Offline or Unreachable'
             }
           >
@@ -100,16 +111,12 @@ export default function Header({
                   ? 'healthy pulse'
                   : isDegraded
                   ? 'warning'
+                  : isChecking
+                  ? 'warning pulse'
                   : 'critical'
               }`}
             />
-            <span>
-              {isHealthy
-                ? 'Backend Live'
-                : isDegraded
-                ? 'Degraded'
-                : 'Backend Offline'}
-            </span>
+            <span>{backendLabel}</span>
           </div>
 
           {/* Manual Refresh Button */}
