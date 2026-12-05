@@ -389,7 +389,7 @@ export default function App() {
                     letterSpacing: '-0.01em',
                   }}
                 >
-                  Turbofan Fleet Status & System Health
+                  Suksham Raina And Hardik Padha MDC Project
                 </h2>
                 <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>
                   Operational dashboard for NASA C-MAPSS (FD001–FD004) engine degradation analysis with Physics-Informed Neural Networks.
@@ -690,9 +690,8 @@ export default function App() {
                         type="button"
                         onClick={() => handleDatasetChange(ds.id)}
                         title={ds.desc}
-                        className={`btn btn-sm ${
-                          selectedDataset === ds.id ? 'btn-primary' : 'btn-secondary'
-                        }`}
+                        className={`btn btn-sm ${selectedDataset === ds.id ? 'btn-primary' : 'btn-secondary'
+                          }`}
                         style={{ padding: '6px 14px' }}
                       >
                         {ds.label}
